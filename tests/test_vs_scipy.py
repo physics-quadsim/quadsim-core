@@ -1,15 +1,10 @@
 """Сверка своего RK4 с scipy.integrate.solve_ivp (адаптивный RK45 с жёстким допуском)."""
 
 import numpy as np
-import pytest
 from scipy.integrate import solve_ivp
 
 from quadsim_core import DroneParams, State, step
 from quadsim_core.dynamics import derivative
-
-# Спецификация: пока модель — заглушки, тесты помечены как «ожидаемо падают».
-# Когда реализуете — уберите эту строку, все тесты должны стать зелёными.
-pytestmark = pytest.mark.xfail(reason="TODO(модель): ещё не реализовано", strict=False)
 
 
 def test_rk4_matches_solve_ivp():

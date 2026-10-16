@@ -6,10 +6,6 @@ import pytest
 from quadsim_core import DroneParams, State, step
 from quadsim_core import quaternion as Q
 
-# Спецификация: пока модель — заглушки, тесты помечены как «ожидаемо падают».
-# Когда реализуете — уберите эту строку, все тесты должны стать зелёными.
-pytestmark = pytest.mark.xfail(reason="TODO(модель): ещё не реализовано", strict=False)
-
 
 def run(state, params, thrust, t_end, dt=0.002, wind=None, method="rk4"):
     wind = np.zeros(3) if wind is None else wind

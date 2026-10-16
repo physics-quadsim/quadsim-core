@@ -1,14 +1,9 @@
 """Сверка своих кватернионов со SciPy (там порядок x, y, z, w!)."""
 
 import numpy as np
-import pytest
 from scipy.spatial.transform import Rotation as R
 
 from quadsim_core import quaternion as Q
-
-# Спецификация: пока модель — заглушки, тесты помечены как «ожидаемо падают».
-# Когда реализуете — уберите эту строку, все тесты должны стать зелёными.
-pytestmark = pytest.mark.xfail(reason="TODO(модель): ещё не реализовано", strict=False)
 
 
 rng = np.random.default_rng(0)
