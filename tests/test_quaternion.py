@@ -5,7 +5,6 @@ from scipy.spatial.transform import Rotation as R
 
 from quadsim_core import quaternion as Q
 
-
 rng = np.random.default_rng(0)
 
 
