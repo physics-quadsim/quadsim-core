@@ -6,19 +6,24 @@
     ω̇ = I⁻¹ (τ − ω × I ω)              (уравнения Эйлера, СК тела)
 
 x — вектор из 13 чисел: State.to_vector() = [pos, vel, quat, omega].
-
-ЗАГЛУШКА: возвращает нули (дрон стоит на месте).
 """
 
 from __future__ import annotations
 
 import numpy as np
 
-from .types import DroneParams
+from . import quaternion
+from .forces import total_wrench
+from .types import DroneParams, State
 
 
 def derivative(
     x: np.ndarray, params: DroneParams, thrust: np.ndarray, wind: np.ndarray
 ) -> np.ndarray:
-    # TODO(модель): реализовать через forces.total_wrench и quaternion.derivative
-    return np.zeros(13)
+    state = State.from_vector(x)
+    force, torque = total_wrench(state, params, thrust, wind)
+    acceleration = force / params.mass
+    quat_dot = quaternion.derivative(state.quat, state.omega)
+    angular_momentum = params.inertia @ state.omega
+    omega_dot = np.linalg.solve(params.inertia, torque - np.cross(state.omega, angular_momentum))
+    return np.concatenate((state.vel, acceleration, quat_dot, omega_dot))

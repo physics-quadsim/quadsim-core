@@ -1,28 +1,26 @@
-"""Силы и моменты, действующие на дрон (задачи 1–2).
-
-ЗАГЛУШКИ: возвращают нули / тождественные значения.
-"""
+"""Силы и моменты, действующие на дрон (задачи 1–2)."""
 
 from __future__ import annotations
 
 import numpy as np
 
+from . import quaternion
 from .types import MOTOR_LAYOUT, DroneParams, State
 
 
 def motor_positions(params: DroneParams) -> np.ndarray:
     """(4, 3) — положения моторов относительно центра рамы, оси тела.
 
-    Подсказка: MOTOR_LAYOUT[:, :2] * arm / √2, z = 0.
+    MOTOR_LAYOUT[:, :2] * arm / √2, z = 0.
     """
-    # TODO(модель): реализовать
-    return np.zeros((len(MOTOR_LAYOUT), 3))
+    positions = np.zeros((len(MOTOR_LAYOUT), 3))
+    positions[:, :2] = MOTOR_LAYOUT[:, :2] * params.arm / np.sqrt(2)
+    return positions
 
 
 def effective_thrust(params: DroneParams, thrust_cmd: np.ndarray) -> np.ndarray:
     """Что моторы реально выдают: ограничение [0, max_thrust] и отказ (motor_health)."""
-    # TODO(модель): реализовать
-    return np.asarray(thrust_cmd, dtype=float).copy()
+    return np.clip(thrust_cmd, 0.0, params.max_thrust) * params.motor_health
 
 
 def allocation_matrix(params: DroneParams) -> np.ndarray:
@@ -31,17 +29,27 @@ def allocation_matrix(params: DroneParams) -> np.ndarray:
     Микшер в quadsim-control берёт обратную к ней матрицу, поэтому геометрия моторов
     задаётся только здесь.
     """
-    # TODO(модель): реализовать
-    return np.eye(4)
+    positions = motor_positions(params)
+    return np.vstack(
+        (
+            np.ones(len(MOTOR_LAYOUT)),
+            positions[:, 1],
+            -positions[:, 0],
+            -MOTOR_LAYOUT[:, 2] * params.k_torque,
+        )
+    )
 
 
 def body_wrench(params: DroneParams, thrust: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Сила тяги (оси тела) и момент относительно ЦМ (оси тела) от моторов.
 
-    Учесть: плечи относительно ЦМ (com_offset), реактивные моменты винтов (k_torque, spin).
+    Учитываются плечи относительно ЦМ (com_offset), реактивные моменты винтов (k_torque, spin).
     """
-    # TODO(модель): реализовать
-    return np.zeros(3), np.zeros(3)
+    wrench = allocation_matrix(params) @ thrust
+    force = np.array([0.0, 0.0, wrench[0]])
+    # Перенос момента из центра рамы в центр масс.
+    torque = wrench[1:] - np.cross(params.com_offset, force)
+    return force, torque
 
 
 def total_wrench(
@@ -49,8 +57,13 @@ def total_wrench(
 ) -> tuple[np.ndarray, np.ndarray]:
     """Полная сила (МИР, Н) и полный момент относительно ЦМ (ТЕЛО, Н·м).
 
-    Учесть: тяжесть, тягу (повёрнутую в мир), сопротивление воздуха по скорости
+    Учитываются тяжесть, тягу (повёрнутую в мир), сопротивление воздуха по скорости
     относительно ветра, моменты моторов, демпфирование вращения.
     """
-    # TODO(модель): реализовать
-    return np.zeros(3), np.zeros(3)
+    thrust = effective_thrust(params, thrust_cmd)
+    force_body, torque_body = body_wrench(params, thrust)
+    gravity = np.array([0.0, 0.0, -params.mass * params.g])
+    drag = -params.drag_lin * (state.vel - wind)
+    force_world = quaternion.rotate(state.quat, force_body) + gravity + drag
+    torque_body = torque_body - params.drag_rot * state.omega
+    return force_world, torque_body
